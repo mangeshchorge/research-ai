@@ -103,4 +103,4 @@ async def research(topic: str):
         except Exception as err:
             yield f"data: {json.dumps({'type': 'error', 'message': str(err)})}\n\n"
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")a_type="text/event-stream")
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
