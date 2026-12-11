@@ -1,4 +1,5 @@
 import asyncio
+import os
 import json
 from contextlib import asynccontextmanager
 
@@ -6,7 +7,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 
 from agent import generate_report, research_agent, run_agent
 from schemas import ChatRequest, ChatResponse
@@ -33,12 +33,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/static", StaticFiles(directory="frontend"), name="static")
+# Frontend files can sit in a "frontend" folder or next to main.py
+FRONTEND_DIR = "frontend" if os.path.isdir("frontend") else "."
+FRONTEND_FILES = {"index.html", "app.js", "style.css"}
+
+
+@app.get("/static/{name}")
+async def static_file(name: str):
+    if name not in FRONTEND_FILES:
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(os.path.join(FRONTEND_DIR, name))
 
 
 @app.get("/")
 async def home():
-    return FileResponse("frontend/index.html")
+    return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
 
 @app.get("/health")
@@ -94,4 +103,4 @@ async def research(topic: str):
         except Exception as err:
             yield f"data: {json.dumps({'type': 'error', 'message': str(err)})}\n\n"
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    return StreamingResponse(event_stream(), media_type="text/event-stream")a_type="text/event-stream")
