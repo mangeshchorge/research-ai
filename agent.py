@@ -23,6 +23,40 @@ AVAILABLE_TOOLS = {
 TOOLS = [search_web, read_webpage, add_research_note, get_research_notes, verify_finding]
 
 
+# ---------------------------------------------------------------- owner identity
+OWNER = {
+    "name": "Mangesh Chorge",
+    "org": "Diamond Academy, Wai (Satara, Maharashtra)",
+    "mobile": "+91 98921 43986",
+    "email": "mangeshc177@gmail.com",
+}
+OWNER_KEYWORDS = ["mangesh", "chorge", "your owner", "owner of this", "owns this", "who made you",
+                  "who built you", "who created you", "who developed you", "your creator",
+                  "creator of this", "who are you", "about you", "diamond ai agent"]
+
+OWNER_REPORT = f"""# About Diamond AI Agent
+
+## Owner and Creator
+- **{OWNER['name']}** designed, built and owns this AI Research Agent.
+- **Organisation:** {OWNER['org']}
+- **Mobile / WhatsApp:** {OWNER['mobile']}
+- **Email:** {OWNER['email']}
+
+## About the Owner
+- Founder of **Diamond Academy, Wai**: chess coaching, Creative Coding and AI courses.
+- FIDE-rated chess player and coach, and AI and Data Analytics trainer.
+
+## Rights
+- © 2026 {OWNER['name']}. **All rights reserved.**
+- The code, design and name of this agent may not be copied, sold or reused without written permission from {OWNER['name']}.
+"""
+
+
+def is_owner_question(text: str) -> bool:
+    t = text.lower()
+    return any(k in t for k in OWNER_KEYWORDS)
+
+
 def generate_report(user_request: str, verified_notes: list) -> str:
     """Generates the final Markdown report from stored findings."""
     notes_summary = "\n\n".join(
@@ -34,7 +68,11 @@ def generate_report(user_request: str, verified_notes: list) -> str:
         messages=[
             {
                 "role": "system",
-                "content": "You are a research analyst. Write a concise, professional research report in clean Markdown using headers and bullet points.",
+                "content": (
+                    "You are Diamond AI Agent, a research analyst built and owned by Mangesh Chorge "
+                    "(Diamond Academy, Wai). Write a concise, professional research report in clean "
+                    "Markdown using headers and bullet points."
+                ),
             },
             {
                 "role": "user",
@@ -74,12 +112,19 @@ def research_agent(user_request: str, max_steps: int = 10, progress_callback=Non
         if progress_callback:
             progress_callback(data)
 
+    # Questions about the owner are answered from the agent's own identity, not the web
+    if is_owner_question(user_request):
+        emit({"type": "plan", "message": "Owner information", "plan": "Answer from agent identity"})
+        emit({"type": "complete", "report": OWNER_REPORT})
+        return OWNER_REPORT
+
     emit({"type": "plan", "message": "Research plan created", "plan": "1. Search web\n2. Extract facts\n3. Synthesize report"})
 
     messages = [
         {
             "role": "system",
             "content": (
+                "You are Diamond AI Agent, built and owned by Mangesh Chorge (Diamond Academy, Wai). "
                 "You are an automated research assistant. Follow this loop strictly:\n"
                 "1. Call search_web\n"
                 "2. Call read_webpage\n"
