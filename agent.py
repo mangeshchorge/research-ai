@@ -45,6 +45,28 @@ def generate_report(user_request: str, verified_notes: list) -> str:
     return response.message.content
 
 
+def notes_from_sources(user_request: str, sources: list, emit) -> list:
+    """Safety net: if the model read pages but never saved notes, pull one key fact
+    from each source ourselves, save it as a note and verify it."""
+    for url, text in sources[:3]:
+        try:
+            resp = chat(
+                model=MODEL,
+                messages=[
+                    {"role": "system", "content": "Extract the single most important fact about the topic from the text. Reply with one or two plain sentences only."},
+                    {"role": "user", "content": f"Topic: {user_request}\n\nText from {url}:\n{text[:3000]}"},
+                ],
+            )
+            finding = (resp.message.content or "").strip()
+        except Exception:
+            continue
+        if finding:
+            add_research_note(url, finding, text[:400])
+            verify_finding(url, finding, text[:400])
+            emit({"type": "verification", "message": f"Saved and verified a finding from {url}"})
+    return get_verified_research_notes()
+
+
 def research_agent(user_request: str, max_steps: int = 10, progress_callback=None):
     clear_research_notes()
 
@@ -67,6 +89,7 @@ def research_agent(user_request: str, max_steps: int = 10, progress_callback=Non
         },
         {"role": "user", "content": f"Research Topic: {user_request}"},
     ]
+    sources = []  # (url, text) of every page read or search done, for the safety net
 
     for step in range(max_steps):
         verified = get_verified_research_notes()
@@ -77,6 +100,10 @@ def research_agent(user_request: str, max_steps: int = 10, progress_callback=Non
             report = generate_report(user_request, verified)
             emit({"type": "complete", "report": report})
             return report
+
+        # Model is only searching/reading and never saving notes: save notes for it
+        if step >= 5 and not verified and sources:
+            verified = notes_from_sources(user_request, sources, emit)
 
         # Step cap fallback: Force finish if stuck beyond step 6 with at least 1 verified finding
         if step >= 6 and len(verified) >= 1:
@@ -107,9 +134,11 @@ def research_agent(user_request: str, max_steps: int = 10, progress_callback=Non
             continue
 
         # Execute returned tool calls
+        called = set()
         for tool_call in response.message.tool_calls:
             t_name = tool_call.function.name
             t_args = tool_call.function.arguments or {}
+            called.add(t_name)
 
             emit({"type": "tool", "tool": t_name, "message": f"Using tool: {t_name}"})
             t_func = AVAILABLE_TOOLS.get(t_name)
@@ -122,6 +151,14 @@ def research_agent(user_request: str, max_steps: int = 10, progress_callback=Non
                     res = f"Error executing tool: {str(e)}"
             else:
                 res = "Tool not found."
+
+            # Remember what was gathered, in case the model never takes notes
+            if t_name == "read_webpage" and isinstance(res, str) and not res.startswith("Error"):
+                sources.append((t_args.get("url", "webpage"), res))
+            elif t_name == "search_web" and isinstance(res, list):
+                snippets = "\n".join(f"{r.get('title','')}: {r.get('snippet','')}" for r in res if r.get("snippet"))
+                if snippets:
+                    sources.append((f"web search: {t_args.get('query', user_request)}", snippets))
 
             # Hard truncation on long webpage outputs to protect context length
             if t_name == "read_webpage" and isinstance(res, str):
@@ -139,8 +176,14 @@ def research_agent(user_request: str, max_steps: int = 10, progress_callback=Non
                     verify_finding(latest["source"], latest["finding"], latest["evidence"])
                     emit({"type": "verification", "message": "Verified recorded note automatically"})
 
+        # Nudge: after reading a page, the next move must be saving a note
+        if "read_webpage" in called and "add_research_note" not in called:
+            messages.append({"role": "user", "content": "Now call add_research_note with the most important fact from the page you just read (source = its URL)."})
+
     # Final sweep
     verified = get_verified_research_notes()
+    if not verified and sources:
+        verified = notes_from_sources(user_request, sources, emit)
     if verified:
         report = generate_report(user_request, verified)
         emit({"type": "complete", "report": report})
