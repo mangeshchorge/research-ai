@@ -1,0 +1,10 @@
+Copyright (c) 2026 Mangesh Chorge, Diamond Academy, Wai, Maharashtra, India.
+All rights reserved.
+
+This software, including its source code, design, name ("Diamond AI Agent")
+and documentation, is the property of Mangesh Chorge.
+
+No part of it may be copied, modified, distributed, sold, sublicensed or used
+to build another product without prior written permission from the owner.
+
+Contact: Mangesh Chorge | +91 98921 43986 | mangeshc177@gmail.com
