@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Diamond AI Agent by Mangesh Chorge</title>
     <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 </head>
 
 <body>
@@ -41,6 +42,13 @@
             <section class="research-card">
                 <label for="topic">Research topic</label>
                 <textarea id="topic" placeholder="Example: Impact of Generative AI on Software Development"></textarea>
+
+                <div class="upload-row">
+                    <input type="file" id="fileInput" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md" hidden>
+                    <button type="button" id="uploadButton" class="ghost-button">&#8679; Upload document</button>
+                    <span id="fileInfo" class="file-info">Optional: attach a PDF, Word, Excel, CSV or TXT file and the agent will research from it.</span>
+                    <button type="button" id="removeFile" class="ghost-button small hidden">Remove</button>
+                </div>
 
                 <div class="input-footer">
                     <span id="characterCount">0 characters</span>
@@ -110,7 +118,18 @@
                         <span class="report-label">AI RESEARCH REPORT</span>
                         <h1>Research Results</h1>
                     </div>
-                    <div class="report-status">✓ Completed</div>
+                    <div class="report-actions">
+                        <div class="report-status">✓ Completed</div>
+                        <button type="button" id="pdfButton" class="pdf-button">&#8681; Download PDF</button>
+                        <select id="mediaLang" class="pdf-button" title="Voice language">
+                            <option value="en">English (male)</option>
+                            <option value="en-f">English (female)</option>
+                            <option value="hi">Hindi</option>
+                            <option value="mr">Marathi</option>
+                        </select>
+                        <button type="button" id="audioButton" class="pdf-button">&#9835; Audio MP3</button>
+                        <button type="button" id="videoButton" class="pdf-button">&#9654; Video MP4</button>
+                    </div>
                 </div>
 
                 <div id="reportContent" class="report-content"></div>
